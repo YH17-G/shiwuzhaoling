@@ -33,11 +33,10 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 失物招领留言
- * 后端接口
- * @author
- * @email
-*/
+ * 失物招领留言控制器
+ * 提供失物招领相关留言信息的增删改查、分页查询、详情查看等接口
+ * 包含前后端接口，支持用户角色权限控制
+ */
 @RestController
 @Controller
 @RequestMapping("/shiwuzhaolingLiuyan")
@@ -62,8 +61,12 @@ public class ShiwuzhaolingLiuyanController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询失物招领留言列表
+     * 根据用户角色进行数据权限过滤，普通用户只能查看自己的留言
+     * @param params 查询参数集合，包括分页信息、搜索条件等
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return 返回分页查询结果，包含留言列表及分页信息
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -87,8 +90,12 @@ public class ShiwuzhaolingLiuyanController {
     }
 
     /**
-    * 后端详情
-    */
+     * 后端查询失物招领留言详细信息
+     * 包含关联的失物招领信息和用户信息，并进行字典表字段转换
+     * @param id 留言记录ID
+     * @param request HTTP请求对象，用于字典表转换
+     * @return 返回指定ID的留言详细信息
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -98,18 +105,18 @@ public class ShiwuzhaolingLiuyanController {
             ShiwuzhaolingLiuyanView view = new ShiwuzhaolingLiuyanView();
             BeanUtils.copyProperties( shiwuzhaolingLiuyan , view );//把实体数据重构到view中
 
-                //级联表
-                ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwuzhaolingLiuyan.getShiwuzhaolingId());
-                if(shiwuzhaoling != null){
-                    BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setShiwuzhaolingId(shiwuzhaoling.getId());
-                }
-                //级联表
-                YonghuEntity yonghu = yonghuService.selectById(shiwuzhaolingLiuyan.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
+            //级联表
+            ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwuzhaolingLiuyan.getShiwuzhaolingId());
+            if(shiwuzhaoling != null){
+                BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setShiwuzhaolingId(shiwuzhaoling.getId());
+            }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(shiwuzhaolingLiuyan.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
             //修改对应字典表字段
             dictionaryService.dictionaryConvert(view, request);
             return R.ok().put("data", view);
@@ -120,8 +127,12 @@ public class ShiwuzhaolingLiuyanController {
     }
 
     /**
-    * 后端保存
-    */
+     * 后端保存失物招领留言信息
+     * 自动设置当前登录用户为留言人，并填充创建时间和插入时间
+     * @param shiwuzhaolingLiuyan 待保存的留言实体对象
+     * @param request HTTP请求对象，用于获取当前用户信息
+     * @return 保存成功返回OK，失败返回错误信息
+     */
     @RequestMapping("/save")
     public R save(@RequestBody ShiwuzhaolingLiuyanEntity shiwuzhaolingLiuyan, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,shiwuzhaolingLiuyan:{}",this.getClass().getName(),shiwuzhaolingLiuyan.toString());
@@ -139,8 +150,12 @@ public class ShiwuzhaolingLiuyanController {
     }
 
     /**
-    * 后端修改
-    */
+     * 后端更新失物招领留言信息
+     * 更新时自动设置更新时间，并检查是否存在重复数据
+     * @param shiwuzhaolingLiuyan 待更新的留言实体对象
+     * @param request HTTP请求对象
+     * @return 更新成功返回OK，存在重复数据返回错误信息
+     */
     @RequestMapping("/update")
     public R update(@RequestBody ShiwuzhaolingLiuyanEntity shiwuzhaolingLiuyan, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,shiwuzhaolingLiuyan:{}",this.getClass().getName(),shiwuzhaolingLiuyan.toString());
@@ -152,8 +167,8 @@ public class ShiwuzhaolingLiuyanController {
 //            shiwuzhaolingLiuyan.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
         //根据字段查询是否有相同数据
         Wrapper<ShiwuzhaolingLiuyanEntity> queryWrapper = new EntityWrapper<ShiwuzhaolingLiuyanEntity>()
-            .eq("id",0)
-            ;
+                .eq("id",0)
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ShiwuzhaolingLiuyanEntity shiwuzhaolingLiuyanEntity = shiwuzhaolingLiuyanService.selectOne(queryWrapper);
@@ -171,8 +186,11 @@ public class ShiwuzhaolingLiuyanController {
     }
 
     /**
-    * 删除
-    */
+     * 删除失物招领留言记录
+     * 支持批量删除操作
+     * @param ids 待删除的留言记录ID数组
+     * @return 删除成功返回OK
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -182,7 +200,10 @@ public class ShiwuzhaolingLiuyanController {
 
 
     /**
-     * 批量上传
+     * 批量导入失物招领留言数据
+     * 从Excel文件中读取数据并批量插入到数据库
+     * @param fileName Excel文件名
+     * @return 导入成功返回OK，失败返回错误信息
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -238,8 +259,12 @@ public class ShiwuzhaolingLiuyanController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端分页查询失物招领留言列表
+     * 忽略权限认证，供前端页面调用
+     * @param params 查询参数集合，包括分页信息、搜索条件等
+     * @param request HTTP请求对象，用于字典表转换
+     * @return 返回分页查询结果，包含留言列表及分页信息
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -259,43 +284,51 @@ public class ShiwuzhaolingLiuyanController {
     }
 
     /**
-    * 前端详情
-    */
+     * 前端查询失物招领留言详细信息
+     * 供前端页面查看详情使用，包含关联信息和字典表转换
+     * @param id 留言记录ID
+     * @param request HTTP请求对象，用于字典表转换
+     * @return 返回指定ID的留言详细信息
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         ShiwuzhaolingLiuyanEntity shiwuzhaolingLiuyan = shiwuzhaolingLiuyanService.selectById(id);
-            if(shiwuzhaolingLiuyan !=null){
+        if(shiwuzhaolingLiuyan !=null){
 
 
-                //entity转view
-                ShiwuzhaolingLiuyanView view = new ShiwuzhaolingLiuyanView();
-                BeanUtils.copyProperties( shiwuzhaolingLiuyan , view );//把实体数据重构到view中
+            //entity转view
+            ShiwuzhaolingLiuyanView view = new ShiwuzhaolingLiuyanView();
+            BeanUtils.copyProperties( shiwuzhaolingLiuyan , view );//把实体数据重构到view中
 
-                //级联表
-                    ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwuzhaolingLiuyan.getShiwuzhaolingId());
-                if(shiwuzhaoling != null){
-                    BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setShiwuzhaolingId(shiwuzhaoling.getId());
-                }
-                //级联表
-                    YonghuEntity yonghu = yonghuService.selectById(shiwuzhaolingLiuyan.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
+            //级联表
+            ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwuzhaolingLiuyan.getShiwuzhaolingId());
+            if(shiwuzhaoling != null){
+                BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setShiwuzhaolingId(shiwuzhaoling.getId());
             }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(shiwuzhaolingLiuyan.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 前端保存失物招领留言信息
+     * 供前端页面提交留言使用，自动填充时间和创建时间
+     * @param shiwuzhaolingLiuyan 待保存的留言实体对象
+     * @param request HTTP请求对象
+     * @return 保存成功返回OK
+     */
     @RequestMapping("/add")
     public R add(@RequestBody ShiwuzhaolingLiuyanEntity shiwuzhaolingLiuyan, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,shiwuzhaolingLiuyan:{}",this.getClass().getName(),shiwuzhaolingLiuyan.toString());
@@ -303,7 +336,7 @@ public class ShiwuzhaolingLiuyanController {
         shiwuzhaolingLiuyan.setCreateTime(new Date());
         shiwuzhaolingLiuyanService.insert(shiwuzhaolingLiuyan);
         return R.ok();
-        }
+    }
 
 
 }

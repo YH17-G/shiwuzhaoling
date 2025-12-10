@@ -20,6 +20,7 @@ import com.entity.view.YonghuView;
 /**
  * 用户 服务实现类
  */
+//主要用于管理系统中普通用户的信息和相关业务操作。
 @Service("yonghuService")
 @Transactional
 public class YonghuServiceImpl extends ServiceImpl<YonghuDao, YonghuEntity> implements YonghuService {

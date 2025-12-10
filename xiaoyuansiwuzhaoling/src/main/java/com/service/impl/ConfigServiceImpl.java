@@ -21,6 +21,7 @@ import com.utils.Query;
  * @author yangliyuan
  * @date 2019年10月10日 上午9:17:59
  */
+//作为系统配置信息的服务实现类，负责处理配置相关的业务逻辑
 @Service("configService")
 public class ConfigServiceImpl extends ServiceImpl<ConfigDao, ConfigEntity> implements ConfigService {
 	@Override

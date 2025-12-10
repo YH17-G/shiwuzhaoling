@@ -33,11 +33,9 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 失物认领
- * 后端接口
- * @author
- * @email
-*/
+ * 控制器类：处理失物认领相关的请求
+ * 提供后端管理与前端展示功能，包括分页查询、详情查看、新增、修改、删除等操作
+ */
 @RestController
 @Controller
 @RequestMapping("/shiwurenling")
@@ -62,8 +60,12 @@ public class ShiwurenlingController {
 
 
     /**
-    * 后端列表
-    */
+     * 分页查询失物认领信息（后端）
+     *
+     * @param params 请求参数集合，用于构建查询条件
+     * @param request HTTP请求对象，用于获取当前登录用户的角色和ID
+     * @return 返回封装了分页结果的统一响应体R
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -87,8 +89,12 @@ public class ShiwurenlingController {
     }
 
     /**
-    * 后端详情
-    */
+     * 根据ID查询单个失物认领记录详细信息（后端）
+     *
+     * @param id 主键ID
+     * @param request HTTP请求对象，用于字典字段转换
+     * @return 返回封装了视图实体的统一响应体R
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -98,18 +104,18 @@ public class ShiwurenlingController {
             ShiwurenlingView view = new ShiwurenlingView();
             BeanUtils.copyProperties( shiwurenling , view );//把实体数据重构到view中
 
-                //级联表
-                ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwurenling.getShiwuzhaolingId());
-                if(shiwuzhaoling != null){
-                    BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setShiwuzhaolingId(shiwuzhaoling.getId());
-                }
-                //级联表
-                YonghuEntity yonghu = yonghuService.selectById(shiwurenling.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
+            //级联表
+            ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwurenling.getShiwuzhaolingId());
+            if(shiwuzhaoling != null){
+                BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setShiwuzhaolingId(shiwuzhaoling.getId());
+            }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(shiwurenling.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
             //修改对应字典表字段
             dictionaryService.dictionaryConvert(view, request);
             return R.ok().put("data", view);
@@ -120,8 +126,12 @@ public class ShiwurenlingController {
     }
 
     /**
-    * 后端保存
-    */
+     * 新增一条失物认领记录（后端）
+     *
+     * @param shiwurenling 待保存的实体对象
+     * @param request HTTP请求对象，用于获取当前登录用户的ID及角色
+     * @return 成功时返回OK状态码，失败则返回错误信息
+     */
     @RequestMapping("/save")
     public R save(@RequestBody ShiwurenlingEntity shiwurenling, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,shiwurenling:{}",this.getClass().getName(),shiwurenling.toString());
@@ -133,11 +143,11 @@ public class ShiwurenlingController {
             shiwurenling.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
 
         Wrapper<ShiwurenlingEntity> queryWrapper = new EntityWrapper<ShiwurenlingEntity>()
-            .eq("shiwuzhaoling_id", shiwurenling.getShiwuzhaolingId())
-            .eq("yonghu_id", shiwurenling.getYonghuId())
-            .eq("yesno_types", shiwurenling.getYesnoTypes())
-            .eq("shiwurenling_text", shiwurenling.getShiwurenlingText())
-            ;
+                .eq("shiwuzhaoling_id", shiwurenling.getShiwuzhaolingId())
+                .eq("yonghu_id", shiwurenling.getYonghuId())
+                .eq("yesno_types", shiwurenling.getYesnoTypes())
+                .eq("shiwurenling_text", shiwurenling.getShiwurenlingText())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ShiwurenlingEntity shiwurenlingEntity = shiwurenlingService.selectOne(queryWrapper);
@@ -152,8 +162,12 @@ public class ShiwurenlingController {
     }
 
     /**
-    * 后端修改
-    */
+     * 修改失物认领记录（后端）
+     *
+     * @param shiwurenling 更新后的实体对象
+     * @param request HTTP请求对象
+     * @return 成功时返回OK状态码，失败则返回错误信息
+     */
     @RequestMapping("/update")
     public R update(@RequestBody ShiwurenlingEntity shiwurenling, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,shiwurenling:{}",this.getClass().getName(),shiwurenling.toString());
@@ -165,13 +179,13 @@ public class ShiwurenlingController {
 //            shiwurenling.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
         //根据字段查询是否有相同数据
         Wrapper<ShiwurenlingEntity> queryWrapper = new EntityWrapper<ShiwurenlingEntity>()
-            .notIn("id",shiwurenling.getId())
-            .andNew()
-            .eq("shiwuzhaoling_id", shiwurenling.getShiwuzhaolingId())
-            .eq("yonghu_id", shiwurenling.getYonghuId())
-            .eq("yesno_types", shiwurenling.getYesnoTypes())
-            .eq("shiwurenling_text", shiwurenling.getShiwurenlingText())
-            ;
+                .notIn("id",shiwurenling.getId())
+                .andNew()
+                .eq("shiwuzhaoling_id", shiwurenling.getShiwuzhaolingId())
+                .eq("yonghu_id", shiwurenling.getYonghuId())
+                .eq("yesno_types", shiwurenling.getYesnoTypes())
+                .eq("shiwurenling_text", shiwurenling.getShiwurenlingText())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ShiwurenlingEntity shiwurenlingEntity = shiwurenlingService.selectOne(queryWrapper);
@@ -188,8 +202,11 @@ public class ShiwurenlingController {
     }
 
     /**
-    * 删除
-    */
+     * 批量删除失物认领记录
+     *
+     * @param ids 需要删除的主键数组
+     * @return 成功时返回OK状态码
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -199,7 +216,10 @@ public class ShiwurenlingController {
 
 
     /**
-     * 批量上传
+     * 批量导入失物认领数据（Excel格式）
+     *
+     * @param fileName Excel文件名
+     * @return 成功时返回OK状态码，失败则返回错误信息
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -252,7 +272,11 @@ public class ShiwurenlingController {
 
 
     /**
-     * 审核
+     * 审核失物认领申请，并同步更新相关失物招领的状态
+     *
+     * @param shiwurenling 包含审核状态的对象
+     * @param request HTTP请求对象
+     * @return 成功时返回OK状态码，失败则返回错误信息
      */
     @RequestMapping("/quedingshenhe")
     public R quedingshenhe(@RequestBody ShiwurenlingEntity shiwurenling, HttpServletRequest request){
@@ -274,8 +298,12 @@ public class ShiwurenlingController {
 
 
     /**
-    * 前端列表
-    */
+     * 分页查询失物认领信息（前端）
+     *
+     * @param params 请求参数集合，用于构建查询条件
+     * @param request HTTP请求对象，用于字典字段转换
+     * @return 返回封装了分页结果的统一响应体R
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -295,62 +323,70 @@ public class ShiwurenlingController {
     }
 
     /**
-    * 前端详情
-    */
+     * 查询单个失物认领记录详细信息（前端）
+     *
+     * @param id 主键ID
+     * @param request HTTP请求对象，用于字典字段转换
+     * @return 返回封装了视图实体的统一响应体R
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         ShiwurenlingEntity shiwurenling = shiwurenlingService.selectById(id);
-            if(shiwurenling !=null){
+        if(shiwurenling !=null){
 
 
-                //entity转view
-                ShiwurenlingView view = new ShiwurenlingView();
-                BeanUtils.copyProperties( shiwurenling , view );//把实体数据重构到view中
+            //entity转view
+            ShiwurenlingView view = new ShiwurenlingView();
+            BeanUtils.copyProperties( shiwurenling , view );//把实体数据重构到view中
 
-                //级联表
-                    ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwurenling.getShiwuzhaolingId());
-                if(shiwuzhaoling != null){
-                    BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setShiwuzhaolingId(shiwuzhaoling.getId());
-                }
-                //级联表
-                    YonghuEntity yonghu = yonghuService.selectById(shiwurenling.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
+            //级联表
+            ShiwuzhaolingEntity shiwuzhaoling = shiwuzhaolingService.selectById(shiwurenling.getShiwuzhaolingId());
+            if(shiwuzhaoling != null){
+                BeanUtils.copyProperties( shiwuzhaoling , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setShiwuzhaolingId(shiwuzhaoling.getId());
             }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(shiwurenling.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 新增一条失物认领记录（前端）
+     *
+     * @param shiwurenling 待保存的实体对象
+     * @param request HTTP请求对象
+     * @return 成功时返回OK状态码，失败则返回错误信息
+     */
     @RequestMapping("/add")
     public R add(@RequestBody ShiwurenlingEntity shiwurenling, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,shiwurenling:{}",this.getClass().getName(),shiwurenling.toString());
         Wrapper<ShiwurenlingEntity> queryWrapper = new EntityWrapper<ShiwurenlingEntity>()
-            .eq("shiwuzhaoling_id", shiwurenling.getShiwuzhaolingId())
-            .eq("yonghu_id", shiwurenling.getYonghuId())
-            .eq("yesno_types", shiwurenling.getYesnoTypes())
-            .eq("shiwurenling_text", shiwurenling.getShiwurenlingText())
-            ;
+                .eq("shiwuzhaoling_id", shiwurenling.getShiwuzhaolingId())
+                .eq("yonghu_id", shiwurenling.getYonghuId())
+                .eq("yesno_types", shiwurenling.getYesnoTypes())
+                .eq("shiwurenling_text", shiwurenling.getShiwurenlingText())
+                ;
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ShiwurenlingEntity shiwurenlingEntity = shiwurenlingService.selectOne(queryWrapper);
         if(shiwurenlingEntity==null){
             shiwurenling.setInsertTime(new Date());
             shiwurenling.setCreateTime(new Date());
-        //  String role = String.valueOf(request.getSession().getAttribute("role"));
-        //  if("".equals(role)){
-        //      shiwurenling.set
-        //  }
-        shiwurenlingService.insert(shiwurenling);
+            //  String role = String.valueOf(request.getSession().getAttribute("role"));
+            //  if("".equals(role)){
+            //      shiwurenling.set
+            //  }
+            shiwurenlingService.insert(shiwurenling);
             return R.ok();
         }else {
             return R.error(511,"表中有相同数据");
@@ -359,3 +395,5 @@ public class ShiwurenlingController {
 
 
 }
+
+

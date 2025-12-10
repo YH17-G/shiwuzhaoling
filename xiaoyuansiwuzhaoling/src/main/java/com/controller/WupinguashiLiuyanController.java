@@ -33,11 +33,11 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 物品挂失留言
- * 后端接口
+ * 物品挂失留言控制器
+ * 提供物品挂失相关的留言功能接口，包括前后端列表展示、详情查看、新增、修改、删除等操作
  * @author
  * @email
-*/
+ */
 @RestController
 @Controller
 @RequestMapping("/wupinguashiLiuyan")
@@ -62,8 +62,12 @@ public class WupinguashiLiuyanController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询物品挂失留言列表
+     * 根据用户角色进行数据权限控制，用户只能查看自己的留言记录
+     * @param params 查询参数集合，包含分页信息和查询条件
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return 返回分页查询结果，包含留言列表数据和分页信息
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -87,8 +91,12 @@ public class WupinguashiLiuyanController {
     }
 
     /**
-    * 后端详情
-    */
+     * 后端查询物品挂失留言详情
+     * 获取指定ID的留言详细信息，并关联查询物品挂失和用户信息
+     * @param id 留言记录ID
+     * @param request HTTP请求对象
+     * @return 返回留言详情数据，包含关联的物品和用户信息
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -98,18 +106,18 @@ public class WupinguashiLiuyanController {
             WupinguashiLiuyanView view = new WupinguashiLiuyanView();
             BeanUtils.copyProperties( wupinguashiLiuyan , view );//把实体数据重构到view中
 
-                //级联表
-                WupinguashiEntity wupinguashi = wupinguashiService.selectById(wupinguashiLiuyan.getWupinguashiId());
-                if(wupinguashi != null){
-                    BeanUtils.copyProperties( wupinguashi , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setWupinguashiId(wupinguashi.getId());
-                }
-                //级联表
-                YonghuEntity yonghu = yonghuService.selectById(wupinguashiLiuyan.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
+            //级联表
+            WupinguashiEntity wupinguashi = wupinguashiService.selectById(wupinguashiLiuyan.getWupinguashiId());
+            if(wupinguashi != null){
+                BeanUtils.copyProperties( wupinguashi , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setWupinguashiId(wupinguashi.getId());
+            }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(wupinguashiLiuyan.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
             //修改对应字典表字段
             dictionaryService.dictionaryConvert(view, request);
             return R.ok().put("data", view);
@@ -120,8 +128,12 @@ public class WupinguashiLiuyanController {
     }
 
     /**
-    * 后端保存
-    */
+     * 后端保存物品挂失留言
+     * 新增一条物品挂失留言记录，自动设置当前用户ID和创建时间
+     * @param wupinguashiLiuyan 待保存的留言实体对象
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/save")
     public R save(@RequestBody WupinguashiLiuyanEntity wupinguashiLiuyan, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,wupinguashiLiuyan:{}",this.getClass().getName(),wupinguashiLiuyan.toString());
@@ -139,8 +151,12 @@ public class WupinguashiLiuyanController {
     }
 
     /**
-    * 后端修改
-    */
+     * 后端修改物品挂失留言
+     * 更新指定的物品挂失留言记录，检查数据唯一性并更新修改时间
+     * @param wupinguashiLiuyan 待更新的留言实体对象
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/update")
     public R update(@RequestBody WupinguashiLiuyanEntity wupinguashiLiuyan, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,wupinguashiLiuyan:{}",this.getClass().getName(),wupinguashiLiuyan.toString());
@@ -152,8 +168,8 @@ public class WupinguashiLiuyanController {
 //            wupinguashiLiuyan.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
         //根据字段查询是否有相同数据
         Wrapper<WupinguashiLiuyanEntity> queryWrapper = new EntityWrapper<WupinguashiLiuyanEntity>()
-            .eq("id",0)
-            ;
+                .eq("id",0)
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         WupinguashiLiuyanEntity wupinguashiLiuyanEntity = wupinguashiLiuyanService.selectOne(queryWrapper);
@@ -171,8 +187,11 @@ public class WupinguashiLiuyanController {
     }
 
     /**
-    * 删除
-    */
+     * 删除物品挂失留言记录
+     * 批量删除指定ID的物品挂失留言记录
+     * @param ids 待删除的留言记录ID数组
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -182,7 +201,10 @@ public class WupinguashiLiuyanController {
 
 
     /**
-     * 批量上传
+     * 批量导入物品挂失留言数据
+     * 从Excel文件中批量导入物品挂失留言数据
+     * @param fileName Excel文件名
+     * @return 返回操作结果状态
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -238,8 +260,12 @@ public class WupinguashiLiuyanController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端分页查询物品挂失留言列表
+     * 提供给前端使用的分页查询接口，无需认证即可访问
+     * @param params 查询参数集合，包含分页信息和查询条件
+     * @param request HTTP请求对象
+     * @return 返回分页查询结果，包含留言列表数据和分页信息
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -259,43 +285,51 @@ public class WupinguashiLiuyanController {
     }
 
     /**
-    * 前端详情
-    */
+     * 前端查询物品挂失留言详情
+     * 提供给前端使用的详情查询接口，获取指定ID的留言详细信息
+     * @param id 留言记录ID
+     * @param request HTTP请求对象
+     * @return 返回留言详情数据，包含关联的物品和用户信息
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         WupinguashiLiuyanEntity wupinguashiLiuyan = wupinguashiLiuyanService.selectById(id);
-            if(wupinguashiLiuyan !=null){
+        if(wupinguashiLiuyan !=null){
 
 
-                //entity转view
-                WupinguashiLiuyanView view = new WupinguashiLiuyanView();
-                BeanUtils.copyProperties( wupinguashiLiuyan , view );//把实体数据重构到view中
+            //entity转view
+            WupinguashiLiuyanView view = new WupinguashiLiuyanView();
+            BeanUtils.copyProperties( wupinguashiLiuyan , view );//把实体数据重构到view中
 
-                //级联表
-                    WupinguashiEntity wupinguashi = wupinguashiService.selectById(wupinguashiLiuyan.getWupinguashiId());
-                if(wupinguashi != null){
-                    BeanUtils.copyProperties( wupinguashi , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setWupinguashiId(wupinguashi.getId());
-                }
-                //级联表
-                    YonghuEntity yonghu = yonghuService.selectById(wupinguashiLiuyan.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
+            //级联表
+            WupinguashiEntity wupinguashi = wupinguashiService.selectById(wupinguashiLiuyan.getWupinguashiId());
+            if(wupinguashi != null){
+                BeanUtils.copyProperties( wupinguashi , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setWupinguashiId(wupinguashi.getId());
             }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(wupinguashiLiuyan.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 前端新增物品挂失留言
+     * 提供给前端使用的新增留言接口，自动设置创建时间和插入时间
+     * @param wupinguashiLiuyan 待保存的留言实体对象
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/add")
     public R add(@RequestBody WupinguashiLiuyanEntity wupinguashiLiuyan, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,wupinguashiLiuyan:{}",this.getClass().getName(),wupinguashiLiuyan.toString());
@@ -303,7 +337,7 @@ public class WupinguashiLiuyanController {
         wupinguashiLiuyan.setCreateTime(new Date());
         wupinguashiLiuyanService.insert(wupinguashiLiuyan);
         return R.ok();
-        }
+    }
 
 
 }

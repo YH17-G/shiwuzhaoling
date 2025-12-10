@@ -22,6 +22,7 @@ import com.utils.Query;
  * 系统用户
  * @author
  */
+//主要用于管理系统后台的管理员账户信息，提供完整的用户数据管理功能。
 @Service("userService")
 public class UsersServiceImpl extends ServiceImpl<UsersDao, UsersEntity> implements UsersService {
 

@@ -1,4 +1,3 @@
-
 package com.controller;
 
 import java.io.File;
@@ -33,11 +32,12 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 公告
- * 后端接口
+ * 公告控制器类
+ * 提供公告信息的增删改查、分页查询、批量导入等功能接口
+ * 包含前后端分离的不同访问权限控制
  * @author
  * @email
-*/
+ */
 @RestController
 @Controller
 @RequestMapping("/news")
@@ -60,8 +60,12 @@ public class NewsController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询公告列表
+     * 根据用户角色进行数据权限过滤，支持排序和字典字段转换
+     * @param params 查询参数Map，包含分页、搜索条件等信息
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return R 统一响应结果，包含分页数据和状态信息
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -85,8 +89,12 @@ public class NewsController {
     }
 
     /**
-    * 后端详情
-    */
+     * 后端查询公告详情信息
+     * 根据ID查询公告实体，并转换为视图对象进行字典字段处理
+     * @param id 公告ID
+     * @param request HTTP请求对象，用于字典转换
+     * @return R 统一响应结果，包含公告详情数据
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -106,8 +114,12 @@ public class NewsController {
     }
 
     /**
-    * 后端保存
-    */
+     * 后端保存公告信息
+     * 进行权限验证和数据唯一性校验后插入新公告记录
+     * @param news 待保存的公告实体对象
+     * @param request HTTP请求对象，用于权限验证
+     * @return R 统一响应结果，表示操作成功或失败
+     */
     @RequestMapping("/save")
     public R save(@RequestBody NewsEntity news, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,news:{}",this.getClass().getName(),news.toString());
@@ -117,9 +129,9 @@ public class NewsController {
             return R.error(511,"权限为空");
 
         Wrapper<NewsEntity> queryWrapper = new EntityWrapper<NewsEntity>()
-            .eq("news_name", news.getNewsName())
-            .eq("news_types", news.getNewsTypes())
-            ;
+                .eq("news_name", news.getNewsName())
+                .eq("news_types", news.getNewsTypes())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         NewsEntity newsEntity = newsService.selectOne(queryWrapper);
@@ -134,8 +146,12 @@ public class NewsController {
     }
 
     /**
-    * 后端修改
-    */
+     * 后端更新公告信息
+     * 验证数据唯一性并更新指定ID的公告记录
+     * @param news 待更新的公告实体对象
+     * @param request HTTP请求对象
+     * @return R 统一响应结果，表示操作成功或失败
+     */
     @RequestMapping("/update")
     public R update(@RequestBody NewsEntity news, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,news:{}",this.getClass().getName(),news.toString());
@@ -145,16 +161,16 @@ public class NewsController {
 //            return R.error(511,"权限为空");
         //根据字段查询是否有相同数据
         Wrapper<NewsEntity> queryWrapper = new EntityWrapper<NewsEntity>()
-            .notIn("id",news.getId())
-            .andNew()
-            .eq("news_name", news.getNewsName())
-            .eq("news_types", news.getNewsTypes())
-            ;
+                .notIn("id",news.getId())
+                .andNew()
+                .eq("news_name", news.getNewsName())
+                .eq("news_types", news.getNewsTypes())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         NewsEntity newsEntity = newsService.selectOne(queryWrapper);
         if("".equals(news.getNewsPhoto()) || "null".equals(news.getNewsPhoto())){
-                news.setNewsPhoto(null);
+            news.setNewsPhoto(null);
         }
         if(newsEntity==null){
             //  String role = String.valueOf(request.getSession().getAttribute("role"));
@@ -169,8 +185,11 @@ public class NewsController {
     }
 
     /**
-    * 删除
-    */
+     * 批量删除公告记录
+     * 根据提供的ID数组删除多个公告记录
+     * @param ids 待删除的公告ID数组
+     * @return R 统一响应结果，表示操作成功或失败
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -180,7 +199,10 @@ public class NewsController {
 
 
     /**
-     * 批量上传
+     * 批量导入公告数据（Excel格式）
+     * 解析上传的.xls文件并将数据批量插入数据库
+     * @param fileName 上传的Excel文件名
+     * @return R 统一响应结果，表示操作成功或失败
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -235,8 +257,12 @@ public class NewsController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端分页查询公告列表
+     * 支持公开访问，无需登录权限，提供基础的分页和排序功能
+     * @param params 查询参数Map，包含分页、搜索条件等信息
+     * @param request HTTP请求对象
+     * @return R 统一响应结果，包含分页数据和状态信息
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -256,48 +282,56 @@ public class NewsController {
     }
 
     /**
-    * 前端详情
-    */
+     * 前端查询公告详情信息
+     * 根据ID查询公告实体，并转换为视图对象进行字典字段处理
+     * @param id 公告ID
+     * @param request HTTP请求对象，用于字典转换
+     * @return R 统一响应结果，包含公告详情数据
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         NewsEntity news = newsService.selectById(id);
-            if(news !=null){
+        if(news !=null){
 
 
-                //entity转view
-                NewsView view = new NewsView();
-                BeanUtils.copyProperties( news , view );//把实体数据重构到view中
+            //entity转view
+            NewsView view = new NewsView();
+            BeanUtils.copyProperties( news , view );//把实体数据重构到view中
 
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
-            }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 前端保存公告信息
+     * 进行数据唯一性校验后插入新公告记录
+     * @param news 待保存的公告实体对象
+     * @param request HTTP请求对象
+     * @return R 统一响应结果，表示操作成功或失败
+     */
     @RequestMapping("/add")
     public R add(@RequestBody NewsEntity news, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,news:{}",this.getClass().getName(),news.toString());
         Wrapper<NewsEntity> queryWrapper = new EntityWrapper<NewsEntity>()
-            .eq("news_name", news.getNewsName())
-            .eq("news_types", news.getNewsTypes())
-            ;
+                .eq("news_name", news.getNewsName())
+                .eq("news_types", news.getNewsTypes())
+                ;
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         NewsEntity newsEntity = newsService.selectOne(queryWrapper);
         if(newsEntity==null){
             news.setInsertTime(new Date());
             news.setCreateTime(new Date());
-        //  String role = String.valueOf(request.getSession().getAttribute("role"));
-        //  if("".equals(role)){
-        //      news.set
-        //  }
-        newsService.insert(news);
+            //  String role = String.valueOf(request.getSession().getAttribute("role"));
+            //  if("".equals(role)){
+            //      news.set
+            //  }
+            newsService.insert(news);
             return R.ok();
         }else {
             return R.error(511,"表中有相同数据");
@@ -306,3 +340,4 @@ public class NewsController {
 
 
 }
+

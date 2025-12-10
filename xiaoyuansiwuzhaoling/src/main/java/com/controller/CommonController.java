@@ -36,21 +36,27 @@ import com.utils.FileUtil;
 import com.utils.R;
 
 /**
- * 通用接口
+ * 通用控制器类，提供各种通用接口功能
  */
 @RestController
 public class CommonController{
 	private static final Logger logger = LoggerFactory.getLogger(CommonController.class);
 	@Autowired
 	private CommonService commonService;
-	
+
 	@Autowired
 	private ConfigService configService;
-	
+
 	private static AipFace client = null;
-	
+
 	private static String BAIDU_DITU_AK = null;
-	
+
+	/**
+	 * 根据经纬度获取地理位置信息
+	 * @param lng 经度
+	 * @param lat 纬度
+	 * @return 包含地理位置信息的结果对象
+	 */
 	@RequestMapping("/location")
 	public R location(String lng,String lat) {
 		if(BAIDU_DITU_AK==null) {
@@ -62,13 +68,13 @@ public class CommonController{
 		Map<String, String> map = BaiduUtil.getCityByLonLat(BAIDU_DITU_AK, lng, lat);
 		return R.ok().put("data", map);
 	}
-	
+
 	/**
-	 * 人脸比对
-	 * 
-	 * @param face1 人脸1
-	 * @param face2 人脸2
-	 * @return
+	 * 人脸比对功能
+	 * @param face1 人脸图片1的文件名
+	 * @param face2 人脸图片2的文件名
+	 * @param request HTTP请求对象，用于获取服务器路径
+	 * @return 包含人脸比对结果的对象
 	 */
 	@RequestMapping("/matchFace")
 	public R matchFace(String face1, String face2, HttpServletRequest request) {
@@ -102,13 +108,17 @@ public class CommonController{
 			return R.error("文件不存在");
 		} catch (IOException e) {
 			e.printStackTrace();
-		} 
+		}
 		return R.ok().put("data", com.alibaba.fastjson.JSONObject.parse(res.get("result").toString()));
 	}
-    
+
 	/**
-	 * 获取table表中的column列表(联动接口)
-	 * @return
+	 * 获取指定表中指定列的选项列表（用于联动下拉框）
+	 * @param tableName 表名
+	 * @param columnName 列名
+	 * @param level 层级（可选）
+	 * @param parent 父级值（可选）
+	 * @return 包含选项列表的结果对象
 	 */
 	@RequestMapping("/option/{tableName}/{columnName}")
 	@IgnoreAuth
@@ -125,10 +135,13 @@ public class CommonController{
 		List<String> data = commonService.getOption(params);
 		return R.ok().put("data", data);
 	}
-	
+
 	/**
-	 * 根据table中的column获取单条记录
-	 * @return
+	 * 根据表名、列名和列值获取单条记录
+	 * @param tableName 表名
+	 * @param columnName 列名
+	 * @param columnValue 列值
+	 * @return 包含查询结果的对象
 	 */
 	@RequestMapping("/follow/{tableName}/{columnName}")
 	@IgnoreAuth
@@ -140,11 +153,12 @@ public class CommonController{
 		Map<String, Object> result = commonService.getFollowByOption(params);
 		return R.ok().put("data", result);
 	}
-	
+
 	/**
-	 * 修改table表的sfsh状态
-	 * @param map
-	 * @return
+	 * 修改指定表的审核状态
+	 * @param tableName 表名
+	 * @param map 包含更新信息的参数映射
+	 * @return 操作结果对象
 	 */
 	@RequestMapping("/sh/{tableName}")
 	public R sh(@PathVariable("tableName") String tableName, @RequestBody Map<String, Object> map) {
@@ -152,23 +166,23 @@ public class CommonController{
 		commonService.sh(map);
 		return R.ok();
 	}
-	
+
 	/**
 	 * 获取需要提醒的记录数
-	 * @param tableName
-	 * @param columnName
-	 * @param type 1:数字 2:日期
-	 * @param map
-	 * @return
+	 * @param tableName 表名
+	 * @param columnName 列名
+	 * @param type 提醒类型：1-数字类型，2-日期类型
+	 * @param map 参数映射，包含提醒起始和结束条件
+	 * @return 包含记录数的结果对象
 	 */
 	@RequestMapping("/remind/{tableName}/{columnName}/{type}")
 	@IgnoreAuth
-	public R remindCount(@PathVariable("tableName") String tableName, @PathVariable("columnName") String columnName, 
+	public R remindCount(@PathVariable("tableName") String tableName, @PathVariable("columnName") String columnName,
 						 @PathVariable("type") String type,@RequestParam Map<String, Object> map) {
 		map.put("table", tableName);
 		map.put("column", columnName);
 		map.put("type", type);
-		
+
 		if(type.equals("2")) {
 			SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 			Calendar c = Calendar.getInstance();
@@ -176,7 +190,7 @@ public class CommonController{
 			Date remindEndDate = null;
 			if(map.get("remindstart")!=null) {
 				Integer remindStart = Integer.parseInt(map.get("remindstart").toString());
-				c.setTime(new Date()); 
+				c.setTime(new Date());
 				c.add(Calendar.DAY_OF_MONTH,remindStart);
 				remindStartDate = c.getTime();
 				map.put("remindstart", sdf.format(remindStartDate));
@@ -189,25 +203,29 @@ public class CommonController{
 				map.put("remindend", sdf.format(remindEndDate));
 			}
 		}
-		
+
 		int count = commonService.remindCount(map);
 		return R.ok().put("count", count);
 	}
 
 	/**
-	 * 圖表统计
+	 * 图表统计数据接口
+	 * @return 包含图表数据的结果对象
 	 */
 	@IgnoreAuth
 	@RequestMapping("/group/xinzitongji/xinzi")
 	public R group1() {
-        HashMap<String, Object> params = new HashMap<>();
-        List<Map<String, Object>> result = commonService.chartBoth(params);
+		HashMap<String, Object> params = new HashMap<>();
+		List<Map<String, Object>> result = commonService.chartBoth(params);
 		return R.ok().put("data", result);
 	}
 
-	
+
 	/**
-	 * 单列求和
+	 * 对指定表的指定列进行求和计算
+	 * @param tableName 表名
+	 * @param columnName 列名
+	 * @return 包含求和结果的对象
 	 */
 	@RequestMapping("/cal/{tableName}/{columnName}")
 	@IgnoreAuth
@@ -218,9 +236,12 @@ public class CommonController{
 		Map<String, Object> result = commonService.selectCal(params);
 		return R.ok().put("data", result);
 	}
-	
+
 	/**
-	 * 分组统计
+	 * 对指定表的指定列进行分组统计
+	 * @param tableName 表名
+	 * @param columnName 列名
+	 * @return 包含分组统计结果的对象
 	 */
 	@RequestMapping("/group/{tableName}/{columnName}")
 	@IgnoreAuth
@@ -231,9 +252,13 @@ public class CommonController{
 		List<Map<String, Object>> result = commonService.selectGroup(params);
 		return R.ok().put("data", result);
 	}
-	
+
 	/**
-	 * （按值统计）
+	 * 按值统计功能（根据X轴和Y轴列进行统计）
+	 * @param tableName 表名
+	 * @param yColumnName Y轴列名
+	 * @param xColumnName X轴列名
+	 * @return 包含统计结果的对象
 	 */
 	@RequestMapping("/value/{tableName}/{xColumnName}/{yColumnName}")
 	@IgnoreAuth
@@ -256,10 +281,8 @@ public class CommonController{
 
 	/**
 	 * 查询字典表的分组求和
-	 * tableName  		表名
-	 * groupColumn  		分组字段
-	 * sumCloum			统计字段
-	 * @return
+	 * @param params 参数映射，包含tableName(表名)、groupColumn(分组字段)、sumCloum(统计字段)
+	 * @return 包含分组求和结果的对象
 	 */
 	@RequestMapping("/newSelectGroupSum")
 	public R newSelectGroupSum(@RequestParam Map<String,Object> params) {
@@ -270,9 +293,8 @@ public class CommonController{
 
 	/**
 	 * 查询字典表的分组统计总条数
-	 *  tableName  		表名
-	 *	groupColumn  	分组字段
-	 * @return
+	 * @param params 参数映射，包含tableName(表名)、groupColumn(分组字段)
+	 * @return 包含分组统计结果的对象
 	 */
 	@RequestMapping("/newSelectGroupCount")
 	public R newSelectGroupCount(@RequestParam Map<String,Object> params) {
@@ -284,11 +306,8 @@ public class CommonController{
 
 	/**
 	 * 当前表的日期分组求和
-	 * tableName  		表名
-	 * groupColumn  		分组字段
-	 * sumCloum			统计字段
-	 * dateFormatType	日期格式化类型   1:年 2:月 3:日
-	 * @return
+	 * @param params 参数映射，包含tableName(表名)、groupColumn(分组字段)、sumCloum(统计字段)、dateFormatType(日期格式化类型:1-年,2-月,3-日)
+	 * @return 包含日期分组求和结果的对象
 	 */
 	@RequestMapping("/newSelectDateGroupSum")
 	public R newSelectDateGroupSum(@RequestParam Map<String,Object> params) {
@@ -308,12 +327,9 @@ public class CommonController{
 	}
 
 	/**
-	 *
-	 * 查询字典表的分组统计总条数
-	 * tableName  		表名
-	 * groupColumn  		分组字段
-	 * dateFormatType	日期格式化类型   1:年 2:月 3:日
-	 * @return
+	 * 查询字典表的日期分组统计总条数
+	 * @param params 参数映射，包含tableName(表名)、groupColumn(分组字段)、dateFormatType(日期格式化类型:1-年,2-月,3-日)
+	 * @return 包含日期分组统计结果的对象
 	 */
 	@RequestMapping("/newSelectDateGroupCount")
 	public R newSelectDateGroupCount(@RequestParam Map<String,Object> params) {
@@ -373,28 +389,30 @@ public class CommonController{
  --   						【日期，字符串，下拉框】
  */
 
-    /**
-     * 柱状图求和
-     */
-    @RequestMapping("/barSum")
-    public R barSum(@RequestParam Map<String,Object> params) {
-        logger.debug("barSum方法:,,Controller:{},,params:{}",this.getClass().getName(), com.alibaba.fastjson.JSONObject.toJSONString(params));
-        Boolean isJoinTableFlag =  false;//是否有级联表相关
-        String one =  "";//第一优先
-        String two =  "";//第二优先
+	/**
+	 * 柱状图求和功能
+	 * @param params 参数映射，包含图表查询相关参数
+	 * @return 包含柱状图数据的结果对象
+	 */
+	@RequestMapping("/barSum")
+	public R barSum(@RequestParam Map<String,Object> params) {
+		logger.debug("barSum方法:,,Controller:{},,params:{}",this.getClass().getName(), com.alibaba.fastjson.JSONObject.toJSONString(params));
+		Boolean isJoinTableFlag =  false;//是否有级联表相关
+		String one =  "";//第一优先
+		String two =  "";//第二优先
 
 		//处理thisTable和joinTable 处理内容是把json字符串转为Map并把带有,的切割为数组
-			//当前表
-			Map<String,Object> thisTable = JSON.parseObject(String.valueOf(params.get("thisTable")),Map.class);
-			params.put("thisTable",thisTable);
+		//当前表
+		Map<String,Object> thisTable = JSON.parseObject(String.valueOf(params.get("thisTable")),Map.class);
+		params.put("thisTable",thisTable);
 
-			//级联表
-			String joinTableString = String.valueOf(params.get("joinTable"));
-			if(StringUtil.isNotEmpty(joinTableString)) {
-				Map<String, Object> joinTable = JSON.parseObject(joinTableString, Map.class);
-				params.put("joinTable", joinTable);
-				isJoinTableFlag = true;
-			}
+		//级联表
+		String joinTableString = String.valueOf(params.get("joinTable"));
+		if(StringUtil.isNotEmpty(joinTableString)) {
+			Map<String, Object> joinTable = JSON.parseObject(joinTableString, Map.class);
+			params.put("joinTable", joinTable);
+			isJoinTableFlag = true;
+		}
 
 		if(StringUtil.isNotEmpty(String.valueOf(thisTable.get("date")))){//当前表日期
 			thisTable.put("date",String.valueOf(thisTable.get("date")).split(","));
@@ -523,30 +541,32 @@ public class CommonController{
 		resultMap.put("yAxis",yAxis);
 		resultMap.put("legend",legend);
 		return R.ok().put("data", resultMap);
-    }
-	
+	}
+
 	/**
-     * 柱状图统计
-     */
-    @RequestMapping("/barCount")
-    public R barCount(@RequestParam Map<String,Object> params) {
-        logger.debug("barCount方法:,,Controller:{},,params:{}",this.getClass().getName(), com.alibaba.fastjson.JSONObject.toJSONString(params));
-        Boolean isJoinTableFlag =  false;//是否有级联表相关
-        String one =  "";//第一优先
-        String two =  "";//第二优先
+	 * 柱状图统计功能
+	 * @param params 参数映射，包含图表查询相关参数
+	 * @return 包含柱状图统计数据的结果对象
+	 */
+	@RequestMapping("/barCount")
+	public R barCount(@RequestParam Map<String,Object> params) {
+		logger.debug("barCount方法:,,Controller:{},,params:{}",this.getClass().getName(), com.alibaba.fastjson.JSONObject.toJSONString(params));
+		Boolean isJoinTableFlag =  false;//是否有级联表相关
+		String one =  "";//第一优先
+		String two =  "";//第二优先
 
 		//处理thisTable和joinTable 处理内容是把json字符串转为Map并把带有,的切割为数组
-			//当前表
-			Map<String,Object> thisTable = JSON.parseObject(String.valueOf(params.get("thisTable")),Map.class);
-			params.put("thisTable",thisTable);
+		//当前表
+		Map<String,Object> thisTable = JSON.parseObject(String.valueOf(params.get("thisTable")),Map.class);
+		params.put("thisTable",thisTable);
 
-			//级联表
-			String joinTableString = String.valueOf(params.get("joinTable"));
-			if(StringUtil.isNotEmpty(joinTableString)) {
-				Map<String, Object> joinTable = JSON.parseObject(joinTableString, Map.class);
-				params.put("joinTable", joinTable);
-				isJoinTableFlag = true;
-			}
+		//级联表
+		String joinTableString = String.valueOf(params.get("joinTable"));
+		if(StringUtil.isNotEmpty(joinTableString)) {
+			Map<String, Object> joinTable = JSON.parseObject(joinTableString, Map.class);
+			params.put("joinTable", joinTable);
+			isJoinTableFlag = true;
+		}
 
 		if(StringUtil.isNotEmpty(String.valueOf(thisTable.get("date")))){//当前表日期
 			thisTable.put("date",String.valueOf(thisTable.get("date")).split(","));
@@ -675,5 +695,6 @@ public class CommonController{
 		resultMap.put("yAxis",yAxis);
 		resultMap.put("legend",legend);
 		return R.ok().put("data", resultMap);
-    }
+	}
 }
+

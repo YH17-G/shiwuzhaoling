@@ -33,11 +33,11 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 字典表
- * 后端接口
+ * 字典表控制器
+ * 提供字典相关数据的增删改查及批量操作接口
  * @author
  * @email
-*/
+ */
 @RestController
 @Controller
 @RequestMapping("/dictionary")
@@ -58,8 +58,11 @@ public class DictionaryController {
 
 
     /**
-    * 后端列表
-    */
+     * 分页查询字典表数据
+     * @param params 查询参数，包括分页信息、排序字段等
+     * @param request HTTP请求对象
+     * @return 返回分页结果，包含字典数据列表和分页信息
+     */
     @RequestMapping("/page")
     @IgnoreAuth
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -79,8 +82,11 @@ public class DictionaryController {
     }
 
     /**
-    * 后端详情
-    */
+     * 根据ID查询字典详情
+     * @param id 字典记录的主键ID
+     * @param request HTTP请求对象
+     * @return 返回指定ID的字典详细信息
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -100,8 +106,11 @@ public class DictionaryController {
     }
 
     /**
-    * 后端保存
-    */
+     * 保存新的字典数据
+     * @param dictionary 待保存的字典实体对象
+     * @param request HTTP请求对象，用于获取会话信息
+     * @return 保存成功返回OK，失败返回错误信息
+     */
     @RequestMapping("/save")
     public R save(@RequestBody DictionaryEntity dictionary, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,dictionary:{}",this.getClass().getName(),dictionary.toString());
@@ -111,9 +120,9 @@ public class DictionaryController {
             return R.error(511,"权限为空");
 
         Wrapper<DictionaryEntity> queryWrapper = new EntityWrapper<DictionaryEntity>()
-            .eq("dic_code", dictionary.getDicCode())
-            .eq("index_name", dictionary.getIndexName())
-            ;
+                .eq("dic_code", dictionary.getDicCode())
+                .eq("index_name", dictionary.getIndexName())
+                ;
         if(dictionary.getDicCode().contains("_erji_types")){
             queryWrapper.eq("super_id",dictionary.getSuperId());
         }
@@ -143,8 +152,11 @@ public class DictionaryController {
     }
 
     /**
-    * 后端修改
-    */
+     * 更新字典数据
+     * @param dictionary 待更新的字典实体对象
+     * @param request HTTP请求对象
+     * @return 更新成功返回OK，失败返回错误信息
+     */
     @RequestMapping("/update")
     public R update(@RequestBody DictionaryEntity dictionary, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,dictionary:{}",this.getClass().getName(),dictionary.toString());
@@ -154,10 +166,10 @@ public class DictionaryController {
 //            return R.error(511,"权限为空");
         //根据字段查询是否有相同数据
         Wrapper<DictionaryEntity> queryWrapper = new EntityWrapper<DictionaryEntity>()
-            .notIn("id",dictionary.getId())
-            .eq("dic_code", dictionary.getDicCode())
-            .eq("index_name", dictionary.getIndexName())
-            ;
+                .notIn("id",dictionary.getId())
+                .eq("dic_code", dictionary.getDicCode())
+                .eq("index_name", dictionary.getIndexName())
+                ;
 
         if(dictionary.getDicCode().contains("_erji_types")){
             queryWrapper.eq("super_id",dictionary.getSuperId());
@@ -190,8 +202,10 @@ public class DictionaryController {
     }
 
     /**
-    * 删除
-    */
+     * 批量删除字典数据
+     * @param ids 待删除的字典记录ID数组
+     * @return 删除成功返回OK
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -200,7 +214,9 @@ public class DictionaryController {
     }
 
     /**
-     * 最大值
+     * 获取指定字典编码下的最大编码索引值
+     * @param dictionary 包含字典编码信息的实体对象
+     * @return 返回当前最大编码索引值+1
      */
     @RequestMapping("/maxCodeIndex")
     public R maxCodeIndex(@RequestBody DictionaryEntity dictionary){
@@ -220,7 +236,9 @@ public class DictionaryController {
     }
 
     /**
-     * 批量上传
+     * 批量导入字典数据（从Excel文件）
+     * @param fileName Excel文件名
+     * @return 导入成功返回OK，失败返回错误信息
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -271,9 +289,5 @@ public class DictionaryController {
         }
     }
 
-
-
-
-
-
 }
+

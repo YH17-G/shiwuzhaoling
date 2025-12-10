@@ -33,11 +33,9 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 论坛
- * 后端接口
- * @author
- * @email
-*/
+ * 论坛控制器类，用于处理论坛相关的请求
+ * 提供论坛信息的增删改查、分页查询、详情查看等接口
+ */
 @RestController
 @Controller
 @RequestMapping("/forum")
@@ -60,8 +58,13 @@ public class ForumController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询论坛信息列表
+     * 根据用户角色进行权限控制，并对结果中的字典字段进行转换
+     *
+     * @param params 请求参数集合，包括分页参数和查询条件
+     * @param request HTTP请求对象，用于获取会话信息
+     * @return 返回封装了分页数据的结果对象R
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -85,8 +88,13 @@ public class ForumController {
     }
 
     /**
-    * 后端详情
-    */
+     * 获取论坛信息详情（后端）
+     * 查询指定ID的论坛记录，并关联查询用户信息，同时进行字典字段转换
+     *
+     * @param id 论坛记录的主键ID
+     * @param request HTTP请求对象，用于字典转换
+     * @return 返回封装了论坛详情数据的结果对象R
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -96,12 +104,12 @@ public class ForumController {
             ForumView view = new ForumView();
             BeanUtils.copyProperties( forum , view );//把实体数据重构到view中
 
-                //级联表
-                YonghuEntity yonghu = yonghuService.selectById(forum.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(forum.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
             //修改对应字典表字段
             dictionaryService.dictionaryConvert(view, request);
             return R.ok().put("data", view);
@@ -112,8 +120,13 @@ public class ForumController {
     }
 
     /**
-    * 后端保存
-    */
+     * 保存新的论坛信息（后端）
+     * 根据当前登录用户的角色设置相应的用户ID或管理员ID，避免重复数据插入
+     *
+     * @param forum 待保存的论坛实体对象
+     * @param request HTTP请求对象，用于获取当前登录用户信息
+     * @return 返回操作结果对象R
+     */
     @RequestMapping("/save")
     public R save(@RequestBody ForumEntity forum, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,forum:{}",this.getClass().getName(),forum.toString());
@@ -127,11 +140,11 @@ public class ForumController {
             forum.setUsersId(1);
 
         Wrapper<ForumEntity> queryWrapper = new EntityWrapper<ForumEntity>()
-            .eq("forum_name", forum.getForumName())
-            .eq("yonghu_id", forum.getYonghuId())
-            .eq("super_ids", forum.getSuperIds())
-            .eq("forum_state_types", forum.getForumStateTypes())
-            ;
+                .eq("forum_name", forum.getForumName())
+                .eq("yonghu_id", forum.getYonghuId())
+                .eq("super_ids", forum.getSuperIds())
+                .eq("forum_state_types", forum.getForumStateTypes())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ForumEntity forumEntity = forumService.selectOne(queryWrapper);
@@ -146,8 +159,13 @@ public class ForumController {
     }
 
     /**
-    * 后端修改
-    */
+     * 更新论坛信息（后端）
+     * 修改已存在的论坛记录，确保不会与现有其他记录冲突
+     *
+     * @param forum 包含更新内容的论坛实体对象
+     * @param request HTTP请求对象
+     * @return 返回操作结果对象R
+     */
     @RequestMapping("/update")
     public R update(@RequestBody ForumEntity forum, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,forum:{}",this.getClass().getName(),forum.toString());
@@ -159,13 +177,13 @@ public class ForumController {
 //            forum.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
         //根据字段查询是否有相同数据
         Wrapper<ForumEntity> queryWrapper = new EntityWrapper<ForumEntity>()
-            .notIn("id",forum.getId())
-            .andNew()
-            .eq("forum_name", forum.getForumName())
-            .eq("yonghu_id", forum.getYonghuId())
-            .eq("super_ids", forum.getSuperIds())
-            .eq("forum_state_types", forum.getForumStateTypes())
-            ;
+                .notIn("id",forum.getId())
+                .andNew()
+                .eq("forum_name", forum.getForumName())
+                .eq("yonghu_id", forum.getYonghuId())
+                .eq("super_ids", forum.getSuperIds())
+                .eq("forum_state_types", forum.getForumStateTypes())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ForumEntity forumEntity = forumService.selectOne(queryWrapper);
@@ -183,8 +201,12 @@ public class ForumController {
     }
 
     /**
-    * 删除
-    */
+     * 批量删除论坛信息
+     * 支持一次传入多个ID进行批量删除操作
+     *
+     * @param ids 需要删除的论坛记录ID数组
+     * @return 返回操作结果对象R
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -194,7 +216,11 @@ public class ForumController {
 
 
     /**
-     * 批量上传
+     * 批量导入论坛信息（从Excel文件）
+     * 解析上传的.xls格式文件并将其中的数据批量插入数据库
+     *
+     * @param fileName Excel文件名
+     * @return 返回操作结果对象R
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -251,8 +277,13 @@ public class ForumController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端展示论坛信息列表（无需认证）
+     * 分页显示所有公开的论坛信息，并按默认规则排序
+     *
+     * @param params 请求参数集合，包括分页参数和查询条件
+     * @param request HTTP请求对象
+     * @return 返回封装了分页数据的结果对象R
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -272,56 +303,66 @@ public class ForumController {
     }
 
     /**
-    * 前端详情
-    */
+     * 查看论坛详细信息（前端）
+     * 展示单个论坛的具体内容及其关联的用户信息
+     *
+     * @param id 论坛记录的主键ID
+     * @param request HTTP请求对象，用于字典转换
+     * @return 返回封装了论坛详情数据的结果对象R
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         ForumEntity forum = forumService.selectById(id);
-            if(forum !=null){
+        if(forum !=null){
 
 
-                //entity转view
-                ForumView view = new ForumView();
-                BeanUtils.copyProperties( forum , view );//把实体数据重构到view中
+            //entity转view
+            ForumView view = new ForumView();
+            BeanUtils.copyProperties( forum , view );//把实体数据重构到view中
 
-                //级联表
-                    YonghuEntity yonghu = yonghuService.selectById(forum.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(forum.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
             }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 添加新论坛信息（前端）
+     * 用户提交新的论坛帖子，系统检查是否存在重复后再执行插入操作
+     *
+     * @param forum 待新增的论坛实体对象
+     * @param request HTTP请求对象
+     * @return 返回操作结果对象R
+     */
     @RequestMapping("/add")
     public R add(@RequestBody ForumEntity forum, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,forum:{}",this.getClass().getName(),forum.toString());
         Wrapper<ForumEntity> queryWrapper = new EntityWrapper<ForumEntity>()
-            .eq("forum_name", forum.getForumName())
-            .eq("yonghu_id", forum.getYonghuId())
-            .eq("super_ids", forum.getSuperIds())
-            .eq("forum_state_types", forum.getForumStateTypes())
-            ;
+                .eq("forum_name", forum.getForumName())
+                .eq("yonghu_id", forum.getYonghuId())
+                .eq("super_ids", forum.getSuperIds())
+                .eq("forum_state_types", forum.getForumStateTypes())
+                ;
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         ForumEntity forumEntity = forumService.selectOne(queryWrapper);
         if(forumEntity==null){
             forum.setInsertTime(new Date());
             forum.setCreateTime(new Date());
-        //  String role = String.valueOf(request.getSession().getAttribute("role"));
-        //  if("".equals(role)){
-        //      forum.set
-        //  }
-        forumService.insert(forum);
+            //  String role = String.valueOf(request.getSession().getAttribute("role"));
+            //  if("".equals(role)){
+            //      forum.set
+            //  }
+            forumService.insert(forum);
             return R.ok();
         }else {
             return R.error(511,"表中有相同数据");
@@ -330,3 +371,5 @@ public class ForumController {
 
 
 }
+
+

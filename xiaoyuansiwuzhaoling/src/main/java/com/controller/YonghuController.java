@@ -1,4 +1,3 @@
-
 package com.controller;
 
 import java.io.File;
@@ -37,7 +36,7 @@ import com.alibaba.fastjson.*;
  * 后端接口
  * @author
  * @email
-*/
+ */
 @RestController
 @Controller
 @RequestMapping("/yonghu")
@@ -58,8 +57,11 @@ public class YonghuController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询用户信息列表
+     * @param params 查询参数，包括分页、排序等条件
+     * @param request HTTP请求对象，用于获取会话信息
+     * @return 返回分页查询结果，包含用户视图对象列表
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -83,8 +85,11 @@ public class YonghuController {
     }
 
     /**
-    * 后端详情
-    */
+     * 根据ID获取用户详细信息
+     * @param id 用户ID
+     * @param request HTTP请求对象
+     * @return 返回用户详细信息视图对象
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -104,8 +109,11 @@ public class YonghuController {
     }
 
     /**
-    * 后端保存
-    */
+     * 保存新的用户信息
+     * @param yonghu 用户实体对象
+     * @param request HTTP请求对象，用于权限验证
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/save")
     public R save(@RequestBody YonghuEntity yonghu, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,yonghu:{}",this.getClass().getName(),yonghu.toString());
@@ -115,12 +123,12 @@ public class YonghuController {
             return R.error(511,"权限为空");
 
         Wrapper<YonghuEntity> queryWrapper = new EntityWrapper<YonghuEntity>()
-            .eq("username", yonghu.getUsername())
-            .or()
-            .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
-            .or()
-            .eq("yonghu_phone", yonghu.getYonghuPhone())
-            ;
+                .eq("username", yonghu.getUsername())
+                .or()
+                .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
+                .or()
+                .eq("yonghu_phone", yonghu.getYonghuPhone())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         YonghuEntity yonghuEntity = yonghuService.selectOne(queryWrapper);
@@ -135,8 +143,11 @@ public class YonghuController {
     }
 
     /**
-    * 后端修改
-    */
+     * 更新用户信息
+     * @param yonghu 用户实体对象，包含更新后的信息
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/update")
     public R update(@RequestBody YonghuEntity yonghu, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,yonghu:{}",this.getClass().getName(),yonghu.toString());
@@ -146,19 +157,19 @@ public class YonghuController {
 //            return R.error(511,"权限为空");
         //根据字段查询是否有相同数据
         Wrapper<YonghuEntity> queryWrapper = new EntityWrapper<YonghuEntity>()
-            .notIn("id",yonghu.getId())
-            .andNew()
-            .eq("username", yonghu.getUsername())
-            .or()
-            .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
-            .or()
-            .eq("yonghu_phone", yonghu.getYonghuPhone())
-            ;
+                .notIn("id",yonghu.getId())
+                .andNew()
+                .eq("username", yonghu.getUsername())
+                .or()
+                .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
+                .or()
+                .eq("yonghu_phone", yonghu.getYonghuPhone())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         YonghuEntity yonghuEntity = yonghuService.selectOne(queryWrapper);
         if("".equals(yonghu.getYonghuPhoto()) || "null".equals(yonghu.getYonghuPhoto())){
-                yonghu.setYonghuPhoto(null);
+            yonghu.setYonghuPhoto(null);
         }
         if(yonghuEntity==null){
             //  String role = String.valueOf(request.getSession().getAttribute("role"));
@@ -173,8 +184,10 @@ public class YonghuController {
     }
 
     /**
-    * 删除
-    */
+     * 批量删除用户信息
+     * @param ids 要删除的用户ID数组
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -184,7 +197,9 @@ public class YonghuController {
 
 
     /**
-     * 批量上传
+     * 批量导入用户数据
+     * @param fileName Excel文件名
+     * @return 返回操作结果状态
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -223,37 +238,37 @@ public class YonghuController {
 
 
                             //把要查询是否重复的字段放入map中
-                                //账户
-                                if(seachFields.containsKey("username")){
-                                    List<String> username = seachFields.get("username");
-                                    username.add(data.get(0));//要改的
-                                }else{
-                                    List<String> username = new ArrayList<>();
-                                    username.add(data.get(0));//要改的
-                                    seachFields.put("username",username);
-                                }
-                                //身份证号
-                                if(seachFields.containsKey("yonghuIdNumber")){
-                                    List<String> yonghuIdNumber = seachFields.get("yonghuIdNumber");
-                                    yonghuIdNumber.add(data.get(0));//要改的
-                                }else{
-                                    List<String> yonghuIdNumber = new ArrayList<>();
-                                    yonghuIdNumber.add(data.get(0));//要改的
-                                    seachFields.put("yonghuIdNumber",yonghuIdNumber);
-                                }
-                                //手机号
-                                if(seachFields.containsKey("yonghuPhone")){
-                                    List<String> yonghuPhone = seachFields.get("yonghuPhone");
-                                    yonghuPhone.add(data.get(0));//要改的
-                                }else{
-                                    List<String> yonghuPhone = new ArrayList<>();
-                                    yonghuPhone.add(data.get(0));//要改的
-                                    seachFields.put("yonghuPhone",yonghuPhone);
-                                }
+                            //账户
+                            if(seachFields.containsKey("username")){
+                                List<String> username = seachFields.get("username");
+                                username.add(data.get(0));//要改的
+                            }else{
+                                List<String> username = new ArrayList<>();
+                                username.add(data.get(0));//要改的
+                                seachFields.put("username",username);
+                            }
+                            //身份证号
+                            if(seachFields.containsKey("yonghuIdNumber")){
+                                List<String> yonghuIdNumber = seachFields.get("yonghuIdNumber");
+                                yonghuIdNumber.add(data.get(0));//要改的
+                            }else{
+                                List<String> yonghuIdNumber = new ArrayList<>();
+                                yonghuIdNumber.add(data.get(0));//要改的
+                                seachFields.put("yonghuIdNumber",yonghuIdNumber);
+                            }
+                            //手机号
+                            if(seachFields.containsKey("yonghuPhone")){
+                                List<String> yonghuPhone = seachFields.get("yonghuPhone");
+                                yonghuPhone.add(data.get(0));//要改的
+                            }else{
+                                List<String> yonghuPhone = new ArrayList<>();
+                                yonghuPhone.add(data.get(0));//要改的
+                                seachFields.put("yonghuPhone",yonghuPhone);
+                            }
                         }
 
                         //查询是否重复
-                         //账户
+                        //账户
                         List<YonghuEntity> yonghuEntities_username = yonghuService.selectList(new EntityWrapper<YonghuEntity>().in("username", seachFields.get("username")));
                         if(yonghuEntities_username.size() >0 ){
                             ArrayList<String> repeatFields = new ArrayList<>();
@@ -262,7 +277,7 @@ public class YonghuController {
                             }
                             return R.error(511,"数据库的该表中的 [账户] 字段已经存在 存在数据为:"+repeatFields.toString());
                         }
-                         //身份证号
+                        //身份证号
                         List<YonghuEntity> yonghuEntities_yonghuIdNumber = yonghuService.selectList(new EntityWrapper<YonghuEntity>().in("yonghu_id_number", seachFields.get("yonghuIdNumber")));
                         if(yonghuEntities_yonghuIdNumber.size() >0 ){
                             ArrayList<String> repeatFields = new ArrayList<>();
@@ -271,7 +286,7 @@ public class YonghuController {
                             }
                             return R.error(511,"数据库的该表中的 [身份证号] 字段已经存在 存在数据为:"+repeatFields.toString());
                         }
-                         //手机号
+                        //手机号
                         List<YonghuEntity> yonghuEntities_yonghuPhone = yonghuService.selectList(new EntityWrapper<YonghuEntity>().in("yonghu_phone", seachFields.get("yonghuPhone")));
                         if(yonghuEntities_yonghuPhone.size() >0 ){
                             ArrayList<String> repeatFields = new ArrayList<>();
@@ -292,8 +307,13 @@ public class YonghuController {
 
 
     /**
-    * 登录
-    */
+     * 用户登录验证
+     * @param username 用户名
+     * @param password 密码
+     * @param captcha 验证码
+     * @param request HTTP请求对象
+     * @return 返回登录结果和token信息
+     */
     @IgnoreAuth
     @RequestMapping(value = "/login")
     public R login(String username, String password, String captcha, HttpServletRequest request) {
@@ -316,19 +336,21 @@ public class YonghuController {
     }
 
     /**
-    * 注册
-    */
+     * 用户注册
+     * @param yonghu 用户实体对象，包含注册信息
+     * @return 返回注册结果状态
+     */
     @IgnoreAuth
     @PostMapping(value = "/register")
     public R register(@RequestBody YonghuEntity yonghu){
 //    	ValidatorUtils.validateEntity(user);
         Wrapper<YonghuEntity> queryWrapper = new EntityWrapper<YonghuEntity>()
-            .eq("username", yonghu.getUsername())
-            .or()
-            .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
-            .or()
-            .eq("yonghu_phone", yonghu.getYonghuPhone())
-            ;
+                .eq("username", yonghu.getUsername())
+                .or()
+                .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
+                .or()
+                .eq("yonghu_phone", yonghu.getYonghuPhone())
+                ;
         YonghuEntity yonghuEntity = yonghuService.selectOne(queryWrapper);
         if(yonghuEntity != null)
             return R.error("账户或者手机号或者身份证号已经被使用");
@@ -338,7 +360,9 @@ public class YonghuController {
     }
 
     /**
-     * 重置密码
+     * 重置指定用户的密码为默认密码
+     * @param id 用户ID
+     * @return 返回操作结果状态
      */
     @GetMapping(value = "/resetPassword")
     public R resetPassword(Integer  id){
@@ -351,7 +375,10 @@ public class YonghuController {
 
 
     /**
-     * 忘记密码
+     * 忘记密码时重置密码
+     * @param username 用户名
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态
      */
     @IgnoreAuth
     @RequestMapping(value = "/resetPass")
@@ -361,18 +388,20 @@ public class YonghuController {
             yonghu.setPassword("123456");
             boolean b = yonghuService.updateById(yonghu);
             if(!b){
-               return R.error();
+                return R.error();
             }
         }else{
-           return R.error("账号不存在");
+            return R.error("账号不存在");
         }
         return R.ok();
     }
 
 
     /**
-    * 获取用户的session用户信息
-    */
+     * 获取当前登录用户的会话信息
+     * @param request HTTP请求对象，用于获取会话中的用户ID
+     * @return 返回当前用户的信息视图对象
+     */
     @RequestMapping("/session")
     public R getCurrYonghu(HttpServletRequest request){
         Integer id = (Integer)request.getSession().getAttribute("userId");
@@ -392,8 +421,10 @@ public class YonghuController {
 
 
     /**
-    * 退出
-    */
+     * 用户退出登录
+     * @param request HTTP请求对象，用于清除会话
+     * @return 返回退出结果状态
+     */
     @GetMapping(value = "logout")
     public R logout(HttpServletRequest request) {
         request.getSession().invalidate();
@@ -404,8 +435,11 @@ public class YonghuController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端分页查询用户信息列表
+     * @param params 查询参数，包括分页、排序等条件
+     * @param request HTTP请求对象
+     * @return 返回分页查询结果，包含用户视图对象列表
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -425,51 +459,57 @@ public class YonghuController {
     }
 
     /**
-    * 前端详情
-    */
+     * 前端根据ID获取用户详细信息
+     * @param id 用户ID
+     * @param request HTTP请求对象
+     * @return 返回用户详细信息视图对象
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         YonghuEntity yonghu = yonghuService.selectById(id);
-            if(yonghu !=null){
+        if(yonghu !=null){
 
 
-                //entity转view
-                YonghuView view = new YonghuView();
-                BeanUtils.copyProperties( yonghu , view );//把实体数据重构到view中
+            //entity转view
+            YonghuView view = new YonghuView();
+            BeanUtils.copyProperties( yonghu , view );//把实体数据重构到view中
 
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
-            }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 前端保存新的用户信息
+     * @param yonghu 用户实体对象
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态
+     */
     @RequestMapping("/add")
     public R add(@RequestBody YonghuEntity yonghu, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,yonghu:{}",this.getClass().getName(),yonghu.toString());
         Wrapper<YonghuEntity> queryWrapper = new EntityWrapper<YonghuEntity>()
-            .eq("username", yonghu.getUsername())
-            .or()
-            .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
-            .or()
-            .eq("yonghu_phone", yonghu.getYonghuPhone())
-            ;
+                .eq("username", yonghu.getUsername())
+                .or()
+                .eq("yonghu_id_number", yonghu.getYonghuIdNumber())
+                .or()
+                .eq("yonghu_phone", yonghu.getYonghuPhone())
+                ;
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         YonghuEntity yonghuEntity = yonghuService.selectOne(queryWrapper);
         if(yonghuEntity==null){
             yonghu.setCreateTime(new Date());
-        yonghu.setPassword("123456");
-        //  String role = String.valueOf(request.getSession().getAttribute("role"));
-        //  if("".equals(role)){
-        //      yonghu.set
-        //  }
-        yonghuService.insert(yonghu);
+            yonghu.setPassword("123456");
+            //  String role = String.valueOf(request.getSession().getAttribute("role"));
+            //  if("".equals(role)){
+            //      yonghu.set
+            //  }
+            yonghuService.insert(yonghu);
             return R.ok();
         }else {
             return R.error(511,"账户或者手机号或者身份证号已经被使用");

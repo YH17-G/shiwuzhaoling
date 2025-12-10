@@ -1,4 +1,3 @@
-
 package com.controller;
 
 import java.io.File;
@@ -37,7 +36,7 @@ import com.alibaba.fastjson.*;
  * 后端接口
  * @author
  * @email
-*/
+ */
 @RestController
 @Controller
 @RequestMapping("/xuanchuanshipin")
@@ -60,8 +59,11 @@ public class XuanchuanshipinController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询宣传视频信息
+     * @param params 查询参数集合，包括分页、排序等条件
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return 返回封装了分页结果和状态信息的R对象
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -85,8 +87,11 @@ public class XuanchuanshipinController {
     }
 
     /**
-    * 后端详情
-    */
+     * 根据ID获取宣传视频详细信息
+     * @param id 宣传视频主键ID
+     * @param request HTTP请求对象
+     * @return 返回封装了宣传视频详情和状态信息的R对象
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -106,8 +111,11 @@ public class XuanchuanshipinController {
     }
 
     /**
-    * 后端保存
-    */
+     * 保存新的宣传视频信息
+     * @param xuanchuanshipin 宣传视频实体对象
+     * @param request HTTP请求对象，用于获取用户权限信息
+     * @return 返回操作结果状态信息的R对象
+     */
     @RequestMapping("/save")
     public R save(@RequestBody XuanchuanshipinEntity xuanchuanshipin, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,xuanchuanshipin:{}",this.getClass().getName(),xuanchuanshipin.toString());
@@ -117,10 +125,10 @@ public class XuanchuanshipinController {
             return R.error(511,"权限为空");
 
         Wrapper<XuanchuanshipinEntity> queryWrapper = new EntityWrapper<XuanchuanshipinEntity>()
-            .eq("xuanchuanshipin_name", xuanchuanshipin.getXuanchuanshipinName())
-            .eq("xuanchuanshipin_video", xuanchuanshipin.getXuanchuanshipinVideo())
-            .eq("xuanchuanshipin_types", xuanchuanshipin.getXuanchuanshipinTypes())
-            ;
+                .eq("xuanchuanshipin_name", xuanchuanshipin.getXuanchuanshipinName())
+                .eq("xuanchuanshipin_video", xuanchuanshipin.getXuanchuanshipinVideo())
+                .eq("xuanchuanshipin_types", xuanchuanshipin.getXuanchuanshipinTypes())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         XuanchuanshipinEntity xuanchuanshipinEntity = xuanchuanshipinService.selectOne(queryWrapper);
@@ -134,8 +142,11 @@ public class XuanchuanshipinController {
     }
 
     /**
-    * 后端修改
-    */
+     * 更新已有的宣传视频信息
+     * @param xuanchuanshipin 宣传视频实体对象，包含更新后的数据
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态信息的R对象
+     */
     @RequestMapping("/update")
     public R update(@RequestBody XuanchuanshipinEntity xuanchuanshipin, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,xuanchuanshipin:{}",this.getClass().getName(),xuanchuanshipin.toString());
@@ -145,20 +156,20 @@ public class XuanchuanshipinController {
 //            return R.error(511,"权限为空");
         //根据字段查询是否有相同数据
         Wrapper<XuanchuanshipinEntity> queryWrapper = new EntityWrapper<XuanchuanshipinEntity>()
-            .notIn("id",xuanchuanshipin.getId())
-            .andNew()
-            .eq("xuanchuanshipin_name", xuanchuanshipin.getXuanchuanshipinName())
-            .eq("xuanchuanshipin_video", xuanchuanshipin.getXuanchuanshipinVideo())
-            .eq("xuanchuanshipin_types", xuanchuanshipin.getXuanchuanshipinTypes())
-            ;
+                .notIn("id",xuanchuanshipin.getId())
+                .andNew()
+                .eq("xuanchuanshipin_name", xuanchuanshipin.getXuanchuanshipinName())
+                .eq("xuanchuanshipin_video", xuanchuanshipin.getXuanchuanshipinVideo())
+                .eq("xuanchuanshipin_types", xuanchuanshipin.getXuanchuanshipinTypes())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         XuanchuanshipinEntity xuanchuanshipinEntity = xuanchuanshipinService.selectOne(queryWrapper);
         if("".equals(xuanchuanshipin.getXuanchuanshipinPhoto()) || "null".equals(xuanchuanshipin.getXuanchuanshipinPhoto())){
-                xuanchuanshipin.setXuanchuanshipinPhoto(null);
+            xuanchuanshipin.setXuanchuanshipinPhoto(null);
         }
         if("".equals(xuanchuanshipin.getXuanchuanshipinVideo()) || "null".equals(xuanchuanshipin.getXuanchuanshipinVideo())){
-                xuanchuanshipin.setXuanchuanshipinVideo(null);
+            xuanchuanshipin.setXuanchuanshipinVideo(null);
         }
         if(xuanchuanshipinEntity==null){
             //  String role = String.valueOf(request.getSession().getAttribute("role"));
@@ -173,8 +184,10 @@ public class XuanchuanshipinController {
     }
 
     /**
-    * 删除
-    */
+     * 批量删除宣传视频记录
+     * @param ids 需要删除的宣传视频ID数组
+     * @return 返回操作结果状态信息的R对象
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -184,7 +197,9 @@ public class XuanchuanshipinController {
 
 
     /**
-     * 批量上传
+     * 批量导入宣传视频数据（从Excel文件）
+     * @param fileName Excel文件名
+     * @return 返回操作结果状态信息的R对象
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -239,8 +254,11 @@ public class XuanchuanshipinController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端分页查询宣传视频信息（无需登录验证）
+     * @param params 查询参数集合，包括分页、排序等条件
+     * @param request HTTP请求对象
+     * @return 返回封装了分页结果和状态信息的R对象
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -260,48 +278,54 @@ public class XuanchuanshipinController {
     }
 
     /**
-    * 前端详情
-    */
+     * 前端查看宣传视频详细信息
+     * @param id 宣传视频主键ID
+     * @param request HTTP请求对象
+     * @return 返回封装了宣传视频详情和状态信息的R对象
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         XuanchuanshipinEntity xuanchuanshipin = xuanchuanshipinService.selectById(id);
-            if(xuanchuanshipin !=null){
+        if(xuanchuanshipin !=null){
 
 
-                //entity转view
-                XuanchuanshipinView view = new XuanchuanshipinView();
-                BeanUtils.copyProperties( xuanchuanshipin , view );//把实体数据重构到view中
+            //entity转view
+            XuanchuanshipinView view = new XuanchuanshipinView();
+            BeanUtils.copyProperties( xuanchuanshipin , view );//把实体数据重构到view中
 
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
-            }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 前端新增宣传视频信息
+     * @param xuanchuanshipin 宣传视频实体对象
+     * @param request HTTP请求对象
+     * @return 返回操作结果状态信息的R对象
+     */
     @RequestMapping("/add")
     public R add(@RequestBody XuanchuanshipinEntity xuanchuanshipin, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,xuanchuanshipin:{}",this.getClass().getName(),xuanchuanshipin.toString());
         Wrapper<XuanchuanshipinEntity> queryWrapper = new EntityWrapper<XuanchuanshipinEntity>()
-            .eq("xuanchuanshipin_name", xuanchuanshipin.getXuanchuanshipinName())
-            .eq("xuanchuanshipin_video", xuanchuanshipin.getXuanchuanshipinVideo())
-            .eq("xuanchuanshipin_types", xuanchuanshipin.getXuanchuanshipinTypes())
-            ;
+                .eq("xuanchuanshipin_name", xuanchuanshipin.getXuanchuanshipinName())
+                .eq("xuanchuanshipin_video", xuanchuanshipin.getXuanchuanshipinVideo())
+                .eq("xuanchuanshipin_types", xuanchuanshipin.getXuanchuanshipinTypes())
+                ;
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         XuanchuanshipinEntity xuanchuanshipinEntity = xuanchuanshipinService.selectOne(queryWrapper);
         if(xuanchuanshipinEntity==null){
             xuanchuanshipin.setCreateTime(new Date());
-        //  String role = String.valueOf(request.getSession().getAttribute("role"));
-        //  if("".equals(role)){
-        //      xuanchuanshipin.set
-        //  }
-        xuanchuanshipinService.insert(xuanchuanshipin);
+            //  String role = String.valueOf(request.getSession().getAttribute("role"));
+            //  if("".equals(role)){
+            //      xuanchuanshipin.set
+            //  }
+            xuanchuanshipinService.insert(xuanchuanshipin);
             return R.ok();
         }else {
             return R.error(511,"表中有相同数据");
@@ -310,3 +334,4 @@ public class XuanchuanshipinController {
 
 
 }
+

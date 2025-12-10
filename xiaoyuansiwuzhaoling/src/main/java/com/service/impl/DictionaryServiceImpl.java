@@ -20,6 +20,7 @@ import com.entity.view.DictionaryView;
 /**
  * 字典表 服务实现类
  */
+//主要用于管理系统中的数据字典，实现数值到文本的自动转换，提升数据显示的可读性。
 @Service("dictionaryService")
 @Transactional
 public class DictionaryServiceImpl extends ServiceImpl<DictionaryDao, DictionaryEntity> implements DictionaryService {

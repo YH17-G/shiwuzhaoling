@@ -17,6 +17,7 @@ import com.service.CommonService;
  * @author
  * @date
  */
+//主要作为系统数据操作的统一入口，为其他业务模块提供通用的数据服务支持。
 @Service("commonService")
 public class CommonServiceImpl implements CommonService {
 	

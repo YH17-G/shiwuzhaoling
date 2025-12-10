@@ -26,6 +26,7 @@ import com.utils.Query;
  * token
  * @author
  */
+//主要用于实现系统的用户身份认证和会话管理机制。
 @Service("tokenService")
 public class TokenServiceImpl extends ServiceImpl<TokenDao, TokenEntity> implements TokenService {
 

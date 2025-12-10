@@ -33,11 +33,11 @@ import com.utils.R;
 import com.alibaba.fastjson.*;
 
 /**
- * 物品挂失
- * 后端接口
+ * 物品挂失控制器
+ * 提供物品挂失相关的后端接口，包括增删改查、分页查询、详情展示等功能
  * @author
  * @email
-*/
+ */
 @RestController
 @Controller
 @RequestMapping("/wupinguashi")
@@ -60,8 +60,12 @@ public class WupinguashiController {
 
 
     /**
-    * 后端列表
-    */
+     * 后端分页查询物品挂失信息
+     * 根据用户角色进行权限控制，普通用户只能查看自己的记录
+     * @param params 查询参数集合，包含分页信息和搜索条件
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return 返回分页查询结果，包含物品挂失视图数据列表
+     */
     @RequestMapping("/page")
     public R page(@RequestParam Map<String, Object> params, HttpServletRequest request){
         logger.debug("page方法:,,Controller:{},,params:{}",this.getClass().getName(),JSONObject.toJSONString(params));
@@ -85,8 +89,12 @@ public class WupinguashiController {
     }
 
     /**
-    * 后端详情
-    */
+     * 获取物品挂失详细信息
+     * 包含物品挂失基本信息及其关联的用户信息，并进行字典表字段转换
+     * @param id 物品挂失记录ID
+     * @param request HTTP请求对象，用于字典表转换
+     * @return 返回物品挂失详细信息视图对象
+     */
     @RequestMapping("/info/{id}")
     public R info(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("info方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
@@ -96,12 +104,12 @@ public class WupinguashiController {
             WupinguashiView view = new WupinguashiView();
             BeanUtils.copyProperties( wupinguashi , view );//把实体数据重构到view中
 
-                //级联表
-                YonghuEntity yonghu = yonghuService.selectById(wupinguashi.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(wupinguashi.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
+            }
             //修改对应字典表字段
             dictionaryService.dictionaryConvert(view, request);
             return R.ok().put("data", view);
@@ -112,8 +120,12 @@ public class WupinguashiController {
     }
 
     /**
-    * 后端保存
-    */
+     * 后端保存物品挂失信息
+     * 根据用户角色设置用户ID，并检查是否存在重复数据
+     * @param wupinguashi 待保存的物品挂失实体对象
+     * @param request HTTP请求对象，用于获取用户会话信息
+     * @return 保存成功返回OK，存在重复数据返回错误信息
+     */
     @RequestMapping("/save")
     public R save(@RequestBody WupinguashiEntity wupinguashi, HttpServletRequest request){
         logger.debug("save方法:,,Controller:{},,wupinguashi:{}",this.getClass().getName(),wupinguashi.toString());
@@ -125,12 +137,12 @@ public class WupinguashiController {
             wupinguashi.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
 
         Wrapper<WupinguashiEntity> queryWrapper = new EntityWrapper<WupinguashiEntity>()
-            .eq("wupinguashi_name", wupinguashi.getWupinguashiName())
-            .eq("shiwuzhaoling_types", wupinguashi.getShiwuzhaolingTypes())
-            .eq("status_types", wupinguashi.getStatusTypes())
-            .eq("yonghu_id", wupinguashi.getYonghuId())
-            .eq("wupinguashi_dizhi", wupinguashi.getWupinguashiDizhi())
-            ;
+                .eq("wupinguashi_name", wupinguashi.getWupinguashiName())
+                .eq("shiwuzhaoling_types", wupinguashi.getShiwuzhaolingTypes())
+                .eq("status_types", wupinguashi.getStatusTypes())
+                .eq("yonghu_id", wupinguashi.getYonghuId())
+                .eq("wupinguashi_dizhi", wupinguashi.getWupinguashiDizhi())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         WupinguashiEntity wupinguashiEntity = wupinguashiService.selectOne(queryWrapper);
@@ -144,8 +156,12 @@ public class WupinguashiController {
     }
 
     /**
-    * 后端修改
-    */
+     * 后端修改物品挂失信息
+     * 检查修改后的数据是否与现有数据重复，并更新记录
+     * @param wupinguashi 待修改的物品挂失实体对象
+     * @param request HTTP请求对象
+     * @return 修改成功返回OK，存在重复数据返回错误信息
+     */
     @RequestMapping("/update")
     public R update(@RequestBody WupinguashiEntity wupinguashi, HttpServletRequest request){
         logger.debug("update方法:,,Controller:{},,wupinguashi:{}",this.getClass().getName(),wupinguashi.toString());
@@ -157,19 +173,19 @@ public class WupinguashiController {
 //            wupinguashi.setYonghuId(Integer.valueOf(String.valueOf(request.getSession().getAttribute("userId"))));
         //根据字段查询是否有相同数据
         Wrapper<WupinguashiEntity> queryWrapper = new EntityWrapper<WupinguashiEntity>()
-            .notIn("id",wupinguashi.getId())
-            .andNew()
-            .eq("wupinguashi_name", wupinguashi.getWupinguashiName())
-            .eq("shiwuzhaoling_types", wupinguashi.getShiwuzhaolingTypes())
-            .eq("status_types", wupinguashi.getStatusTypes())
-            .eq("yonghu_id", wupinguashi.getYonghuId())
-            .eq("wupinguashi_dizhi", wupinguashi.getWupinguashiDizhi())
-            ;
+                .notIn("id",wupinguashi.getId())
+                .andNew()
+                .eq("wupinguashi_name", wupinguashi.getWupinguashiName())
+                .eq("shiwuzhaoling_types", wupinguashi.getShiwuzhaolingTypes())
+                .eq("status_types", wupinguashi.getStatusTypes())
+                .eq("yonghu_id", wupinguashi.getYonghuId())
+                .eq("wupinguashi_dizhi", wupinguashi.getWupinguashiDizhi())
+                ;
 
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         WupinguashiEntity wupinguashiEntity = wupinguashiService.selectOne(queryWrapper);
         if("".equals(wupinguashi.getWupinguashiPhoto()) || "null".equals(wupinguashi.getWupinguashiPhoto())){
-                wupinguashi.setWupinguashiPhoto(null);
+            wupinguashi.setWupinguashiPhoto(null);
         }
         if(wupinguashiEntity==null){
             //  String role = String.valueOf(request.getSession().getAttribute("role"));
@@ -184,8 +200,11 @@ public class WupinguashiController {
     }
 
     /**
-    * 删除
-    */
+     * 删除物品挂失记录
+     * 支持批量删除操作
+     * @param ids 待删除的物品挂失记录ID数组
+     * @return 删除成功返回OK
+     */
     @RequestMapping("/delete")
     public R delete(@RequestBody Integer[] ids){
         logger.debug("delete:,,Controller:{},,ids:{}",this.getClass().getName(),ids.toString());
@@ -195,7 +214,10 @@ public class WupinguashiController {
 
 
     /**
-     * 批量上传
+     * 批量导入物品挂失数据
+     * 从Excel文件中读取数据并批量插入到数据库
+     * @param fileName Excel文件名
+     * @return 导入成功返回OK，失败返回错误信息
      */
     @RequestMapping("/batchInsert")
     public R save( String fileName){
@@ -253,8 +275,12 @@ public class WupinguashiController {
 
 
     /**
-    * 前端列表
-    */
+     * 前端分页查询物品挂失信息
+     * 公开接口，无需登录即可访问
+     * @param params 查询参数集合，包含分页信息和搜索条件
+     * @param request HTTP请求对象，用于字典表转换
+     * @return 返回分页查询结果，包含物品挂失视图数据列表
+     */
     @IgnoreAuth
     @RequestMapping("/list")
     public R list(@RequestParam Map<String, Object> params, HttpServletRequest request){
@@ -274,56 +300,64 @@ public class WupinguashiController {
     }
 
     /**
-    * 前端详情
-    */
+     * 前端获取物品挂失详细信息
+     * 公开接口，无需登录即可访问
+     * @param id 物品挂失记录ID
+     * @param request HTTP请求对象，用于字典表转换
+     * @return 返回物品挂失详细信息视图对象
+     */
     @RequestMapping("/detail/{id}")
     public R detail(@PathVariable("id") Long id, HttpServletRequest request){
         logger.debug("detail方法:,,Controller:{},,id:{}",this.getClass().getName(),id);
         WupinguashiEntity wupinguashi = wupinguashiService.selectById(id);
-            if(wupinguashi !=null){
+        if(wupinguashi !=null){
 
 
-                //entity转view
-                WupinguashiView view = new WupinguashiView();
-                BeanUtils.copyProperties( wupinguashi , view );//把实体数据重构到view中
+            //entity转view
+            WupinguashiView view = new WupinguashiView();
+            BeanUtils.copyProperties( wupinguashi , view );//把实体数据重构到view中
 
-                //级联表
-                    YonghuEntity yonghu = yonghuService.selectById(wupinguashi.getYonghuId());
-                if(yonghu != null){
-                    BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
-                    view.setYonghuId(yonghu.getId());
-                }
-                //修改对应字典表字段
-                dictionaryService.dictionaryConvert(view, request);
-                return R.ok().put("data", view);
-            }else {
-                return R.error(511,"查不到数据");
+            //级联表
+            YonghuEntity yonghu = yonghuService.selectById(wupinguashi.getYonghuId());
+            if(yonghu != null){
+                BeanUtils.copyProperties( yonghu , view ,new String[]{ "id", "createDate"});//把级联的数据添加到view中,并排除id和创建时间字段
+                view.setYonghuId(yonghu.getId());
             }
+            //修改对应字典表字段
+            dictionaryService.dictionaryConvert(view, request);
+            return R.ok().put("data", view);
+        }else {
+            return R.error(511,"查不到数据");
+        }
     }
 
 
     /**
-    * 前端保存
-    */
+     * 前端保存物品挂失信息
+     * 公开接口，用于前端用户提交物品挂失申请
+     * @param wupinguashi 待保存的物品挂失实体对象
+     * @param request HTTP请求对象
+     * @return 保存成功返回OK，存在重复数据返回错误信息
+     */
     @RequestMapping("/add")
     public R add(@RequestBody WupinguashiEntity wupinguashi, HttpServletRequest request){
         logger.debug("add方法:,,Controller:{},,wupinguashi:{}",this.getClass().getName(),wupinguashi.toString());
         Wrapper<WupinguashiEntity> queryWrapper = new EntityWrapper<WupinguashiEntity>()
-            .eq("wupinguashi_name", wupinguashi.getWupinguashiName())
-            .eq("shiwuzhaoling_types", wupinguashi.getShiwuzhaolingTypes())
-            .eq("status_types", wupinguashi.getStatusTypes())
-            .eq("yonghu_id", wupinguashi.getYonghuId())
-            .eq("wupinguashi_dizhi", wupinguashi.getWupinguashiDizhi())
-            ;
+                .eq("wupinguashi_name", wupinguashi.getWupinguashiName())
+                .eq("shiwuzhaoling_types", wupinguashi.getShiwuzhaolingTypes())
+                .eq("status_types", wupinguashi.getStatusTypes())
+                .eq("yonghu_id", wupinguashi.getYonghuId())
+                .eq("wupinguashi_dizhi", wupinguashi.getWupinguashiDizhi())
+                ;
         logger.info("sql语句:"+queryWrapper.getSqlSegment());
         WupinguashiEntity wupinguashiEntity = wupinguashiService.selectOne(queryWrapper);
         if(wupinguashiEntity==null){
             wupinguashi.setCreateTime(new Date());
-        //  String role = String.valueOf(request.getSession().getAttribute("role"));
-        //  if("".equals(role)){
-        //      wupinguashi.set
-        //  }
-        wupinguashiService.insert(wupinguashi);
+            //  String role = String.valueOf(request.getSession().getAttribute("role"));
+            //  if("".equals(role)){
+            //      wupinguashi.set
+            //  }
+            wupinguashiService.insert(wupinguashi);
             return R.ok();
         }else {
             return R.error(511,"表中有相同数据");
